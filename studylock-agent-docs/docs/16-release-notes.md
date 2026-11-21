@@ -20,3 +20,13 @@ This is the first version of StudyLock (`versionCode = 1`, `versionName = "1.0.0
 ## Credits
 - Developer: **Jabulani Kapherachoka** — github.com/Jabulani769/
 - Development assistance: OpenCode
+
+## Build artifact
+
+`studylock-1.0.0-release.apk` is a release-signed build of commit `2360243`
+(APK Signature Scheme v2, certificate `CN=Jabulani Kapherachoka, O=StudyLock, C=MW`).
+The signing keystore is kept outside the repository and is not committed.
+
+If a debug-signed build of StudyLock was installed previously, uninstall it
+before installing this release build: Android treats different signing
+certificates as different apps for update purposes.
