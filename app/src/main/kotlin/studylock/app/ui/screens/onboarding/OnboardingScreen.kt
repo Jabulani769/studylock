@@ -1,6 +1,8 @@
 package studylock.app.ui.screens.onboarding
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +42,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
@@ -44,10 +53,21 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 import studylock.app.NewModuleDraft
+import studylock.app.R
+import studylock.app.ui.components.HeaderIconButton
+import studylock.app.ui.components.OrganicHeroCard
+import studylock.app.ui.components.OutlinePillButton
+import studylock.app.ui.components.PillButton
 import studylock.app.ui.components.PrimaryActionButton
 import studylock.app.ui.components.ReminderTimeSelector
+import studylock.app.ui.components.ScreenCanvas
+import studylock.app.ui.components.ScreenHeader
 import studylock.app.ui.components.SecondaryActionButton
+import studylock.app.ui.components.SoftChip
+import studylock.app.ui.components.StepSegments
 import studylock.app.ui.components.StudyLockCard
+import studylock.app.ui.components.TintedCard
+import studylock.app.ui.components.WeekdayCircle
 import studylock.app.reminders.ReminderTime
 import studylock.app.ui.theme.Spacing
 import studylock.domain.Semester
@@ -93,36 +113,37 @@ fun OnboardingScreen(
     }
     var reminderStartMinutes by rememberSaveable { mutableIntStateOf(18 * 60) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    ScreenCanvas(blobColor = colorResource(R.color.sl_color_blob_lavender)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = Spacing.xl, vertical = Spacing.xl)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
+                .padding(bottom = Spacing.xxl)
         ) {
-            if (onCancel != null) {
-                TextButton(onClick = onCancel) { Text("Close") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HeaderIconButton(
+                    icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    label = "Back",
+                    onClick = { if (onCancel != null) onCancel() else if (step > 0) step-- },
+                    containerColor = colorResource(R.color.sl_color_card),
+                    contentColor = colorResource(R.color.sl_color_text_primary),
+                    size = 44.dp
+                )
+                Spacer(Modifier.weight(1f))
+                SoftChip(
+                    text = "Step ${step + 1} of $STEP_COUNT",
+                    containerColor = colorResource(R.color.sl_color_card_quiet),
+                    contentColor = colorResource(R.color.sl_color_text_primary)
+                )
             }
-            Text(
-                text = "StudyLock",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            Text(
-                text = "Step ${step + 1} of $STEP_COUNT",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            LinearProgressIndicator(
-                progress = { (step + 1).toFloat() / STEP_COUNT },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
+            Spacer(Modifier.height(Spacing.lg))
+            StepSegments(
+                count = STEP_COUNT,
+                current = step,
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                trackColor = colorResource(R.color.sl_color_card_quiet)
             )
             Spacer(Modifier.height(Spacing.xxl))
 
@@ -204,7 +225,7 @@ fun OnboardingScreen(
                     TextButton(onClick = { step = 1 }) { Text("Back") }
                 }
                 else -> {
-                    PrimaryActionButton(
+                    PillButton(
                         text = if (busy) "Saving..." else "Finish setup",
                         enabled = !busy && selectedDays.isNotEmpty(),
                         onClick = {
@@ -215,10 +236,12 @@ fun OnboardingScreen(
                                 selectedDays.toSet(),
                                 reminderStartMinutes
                             )
-                        }
+                        },
+                        containerColor = colorResource(R.color.sl_color_hero_green),
+                        contentColor = Color.White
                     )
                     Spacer(Modifier.height(Spacing.sm))
-                    TextButton(onClick = { step = 2 }, enabled = !busy) { Text("Back") }
+                    OutlinePillButton(text = "Back", onClick = { step = 2 }, enabled = !busy)
                 }
             }
             Spacer(Modifier.height(Spacing.xl))
@@ -397,75 +420,73 @@ private fun AvailabilityStep(
     reminderStartMinutes: Int,
     onReminderStartMinutesChange: (Int) -> Unit
 ) {
-    Text(
-        text = "When can you usually study?",
-        style = MaterialTheme.typography.headlineMedium,
-        color = MaterialTheme.colorScheme.onSurface
+    ScreenHeader(
+        eyebrow = "Availability",
+        title = "When can you\nstudy?"
     )
     Spacer(Modifier.height(Spacing.sm))
     Text(
-        text = "Pick the weekdays that normally work. Each study day gets one 120-minute session. Saturday and Sunday are rest days.",
+        "Choose your weekdays. Weekends stay locked as rest days.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(Modifier.height(Spacing.lg))
-    StudyLockCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-        (1..7).forEach { day ->
-            val isWeekend = day > 5
-            val selected = day in selectedDays
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = selected,
-                        enabled = !isWeekend,
-                        onValueChange = { onToggle(day, it) }
-                    )
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = dayName(day),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (isWeekend) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
-                    )
-                    Text(
-                        text = if (isWeekend) "Rest day" else "120-minute session",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = if (isWeekend) false else selected,
-                    onCheckedChange = { onToggle(day, it) },
-                    enabled = !isWeekend
+    StudyLockCard {
+        Text("WEEKDAYS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(Spacing.md))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            (1..5).forEach { day ->
+                WeekdayCircle(
+                    label = DayOfWeek.of(day).getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(1),
+                    selected = day in selectedDays,
+                    onClick = { onToggle(day, day !in selectedDays) },
+                    selectedColor = MaterialTheme.colorScheme.primary,
+                    onSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                    unselectedColor = colorResource(R.color.sl_color_card_quiet),
+                    onUnselectedColor = colorResource(R.color.sl_color_text_primary)
                 )
             }
         }
+        Spacer(Modifier.height(Spacing.md))
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            SoftChip("🔒 Sat · Rest", colorResource(R.color.sl_color_hero_peach), colorResource(R.color.sl_color_on_peach))
+            SoftChip("🔒 Sun · Rest", colorResource(R.color.sl_color_hero_peach), colorResource(R.color.sl_color_on_peach))
+        }
     }
     Spacer(Modifier.height(Spacing.lg))
-    Text(
-        text = "When should we remind you?",
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface
-    )
-    Spacer(Modifier.height(Spacing.xs))
-    Text(
-        text = "A gentle weekday reminder at ${ReminderTime.format(reminderStartMinutes)}. " +
-            "You can change or turn it off in Settings.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    Spacer(Modifier.height(Spacing.md))
-    ReminderTimeSelector(
-        minutes = reminderStartMinutes,
-        onMinutesChange = onReminderStartMinutesChange
+    StudyLockCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(colorResource(R.color.sl_color_hero_mint)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.Notifications, contentDescription = null, tint = colorResource(R.color.sl_color_on_mint))
+            }
+            Spacer(Modifier.width(Spacing.md))
+            Column(Modifier.weight(1f)) {
+                Text("Daily reminder", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text("A gentle nudge on study days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            ReminderTimeSelector(
+                minutes = reminderStartMinutes,
+                onMinutesChange = onReminderStartMinutesChange,
+                compact = true
+            )
+        }
+    }
+    Spacer(Modifier.height(Spacing.lg))
+    val studyDays = selectedDays.count { it in 1..5 }
+    OrganicHeroCard(
+        eyebrow = "Your plan",
+        title = "$studyDays days · ${studyDays * 2}h a week",
+        subtitle = "120 min a day. Topics are chosen for you.",
+        containerColor = colorResource(R.color.sl_color_hero_green),
+        onColor = Color.White,
+        circleColor = colorResource(R.color.sl_color_hero_green_light),
+        deepCircleColor = colorResource(R.color.sl_color_hero_green_dark)
     )
 }
 

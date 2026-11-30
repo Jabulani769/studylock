@@ -1,9 +1,11 @@
 # 11 — Mobile-First Screen Inventory (APPROVED 2026-11-16)
 
 The owner approved the screen inventory, navigation and design direction on
-2026-11-16. The screens below are implemented in Compose with Material 3 using
-the approved palette. This document remains the reference inventory; changes to
-navigation or new screens still need owner review.
+2026-11-16. The screens below are implemented in Compose with Material 3. On
+2026-11-28 the owner replaced the visual direction (D-09) with the Material 3
+study-screen reference zip; the five-tab navigation and screen list below are
+unchanged. This document remains the reference inventory; changes to navigation
+or new screens still need owner review.
 
 ## Implemented first-run flow
 1. Welcome and product explanation.

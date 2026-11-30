@@ -1,54 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- True-dark variant (D-09 amendment 2026-11-17): black background,
-         near-black surfaces and soft light accents. Bright light-theme card
-         colours are replaced by muted dark tones of the same hues. -->
+    <!-- Dark palette sampled directly from the owner's Nov-29 redesign PNGs. -->
+    <color name="colorPrimary">#8FD3A6</color>
+    <color name="colorOnPrimary">#101612</color>
+    <color name="colorPrimaryContainer">#21402F</color>
+    <color name="colorOnPrimaryContainer">#E8F7EC</color>
+    <color name="colorInversePrimary">#8FD3A6</color>
 
-    <color name="colorPrimary">#C9B8FF</color>
-    <color name="colorOnPrimary">#140E2B</color>
-    <color name="colorPrimaryContainer">#2A2348</color>
-    <color name="colorOnPrimaryContainer">#EDE9FE</color>
+    <color name="colorSecondary">#B5B0D9</color>
+    <color name="colorOnSecondary">#14121F</color>
+    <color name="colorSecondaryContainer">#34306B</color>
+    <color name="colorOnSecondaryContainer">#E5E1FF</color>
 
-    <color name="colorSecondary">#B7C8FF</color>
-    <color name="colorOnSecondary">#0E142B</color>
-    <color name="colorSecondaryContainer">#1F2A52</color>
-    <color name="colorOnSecondaryContainer">#DCE5FF</color>
+    <color name="colorTertiary">#E0A57E</color>
+    <color name="colorOnTertiary">#2A1308</color>
+    <color name="colorTertiaryContainer">#5A2C18</color>
+    <color name="colorOnTertiaryContainer">#FFDDCF</color>
 
-    <color name="colorTertiary">#EDB9DE</color>
-    <color name="colorOnTertiary">#2C0F24</color>
-    <color name="colorTertiaryContainer">#4A2340</color>
-    <color name="colorOnTertiaryContainer">#FBE4F6</color>
+    <color name="colorSurface">#1A231D</color>
+    <color name="colorOnSurface">#E4EAE2</color>
+    <color name="colorSurfaceVariant">#2A3A30</color>
+    <color name="colorOnSurfaceVariant">#B8C5B9</color>
 
-    <color name="colorSurface">#111111</color>
-    <color name="colorOnSurface">#F2F0FA</color>
-    <color name="colorSurfaceVariant">#1C1C1C</color>
-    <color name="colorOnSurfaceVariant">#B9B6C9</color>
+    <color name="colorBackground">#101612</color>
+    <color name="colorOnBackground">#E4EAE2</color>
 
-    <color name="colorBackground">#000000</color>
-    <color name="colorOnBackground">#F2F0FA</color>
+    <color name="colorError">#F2A98F</color>
+    <color name="colorOnError">#2A0B05</color>
+    <color name="colorErrorContainer">#5A2C18</color>
+    <color name="colorOnErrorContainer">#FFDDCF</color>
 
-    <color name="colorError">#FFA29E</color>
-    <color name="colorOnError">#2A0B09</color>
-    <color name="colorErrorContainer">#4A1A17</color>
-    <color name="colorOnErrorContainer">#FDE7E6</color>
+    <color name="colorOutline">#43534A</color>
+    <color name="colorOutlineVariant">#2B382F</color>
 
-    <color name="colorOutline">#4A4756</color>
-    <color name="colorOutlineVariant">#2C2A34</color>
+    <color name="colorInverseSurface">#E4EAE2</color>
+    <color name="colorInverseOnSurface">#101612</color>
 
-    <color name="colorInverseSurface">#F2F0FA</color>
-    <color name="colorInverseOnSurface">#000000</color>
-    <color name="colorInversePrimary">#6C4CE0</color>
+    <!-- Canvas / navigation -->
+    <color name="sl_color_canvas">#101612</color>
+    <color name="sl_color_blob">#21402F</color>
+    <color name="sl_color_blob_lavender">#292850</color>
+    <color name="sl_color_nav">#2A3A30</color>
+    <color name="sl_color_nav_inactive">#A9B6AB</color>
+    <color name="sl_color_card">#1A231D</color>
+    <color name="sl_color_card_quiet">#232E27</color>
+    <color name="sl_color_text_primary">#E4EAE2</color>
+    <color name="sl_color_text_secondary">#B8C5B9</color>
 
-    <!-- Semantic card colours: muted dark counterparts of the light palette. -->
-    <color name="sl_color_surface_quiet">#000000</color>
-    <color name="sl_color_surface_elevated">#111111</color>
-    <color name="sl_color_text_primary">#F2F0FA</color>
-    <color name="sl_color_text_secondary">#B9B6C9</color>
-    <color name="sl_color_accent_primary">#4E3AA6</color>
-    <color name="sl_color_accent_light">#2A2348</color>
-    <color name="sl_color_hero_blue">#2A3D7A</color>
-    <color name="sl_color_hero_coral">#6E3535</color>
-    <color name="sl_color_hero_magenta">#63305A</color>
-    <color name="sl_color_hero_amber">#7A601A</color>
-    <color name="sl_color_media">#08080C</color>
+    <!-- Hero cards -->
+    <color name="sl_color_hero_green">#21402F</color>
+    <color name="sl_color_hero_green_light">#2B5740</color>
+    <color name="sl_color_hero_green_dark">#1A3626</color>
+    <color name="sl_color_hero_lavender">#34306B</color>
+    <color name="sl_color_hero_lavender_light">#413C85</color>
+    <color name="sl_color_hero_peach">#5A2C18</color>
+    <color name="sl_color_hero_mint">#8FD3A6</color>
+    <color name="sl_color_hero_rust">#5A2C18</color>
+    <color name="sl_color_hero_charcoal">#151B17</color>
+    <color name="sl_color_accent_primary">#21402F</color>
+    <color name="sl_color_accent_light">#8FD3A6</color>
+    <color name="sl_color_on_green">#FFFFFF</color>
+    <color name="sl_color_on_lavender">#E5E1FF</color>
+    <color name="sl_color_on_peach">#FFDDCF</color>
+    <color name="sl_color_on_mint">#101612</color>
+
+    <!-- Week strip -->
+    <color name="sl_color_day_selected">#8FD3A6</color>
+    <color name="sl_color_day_weekend">#5A2C18</color>
+
+    <!-- Session screen: dark in both themes -->
+    <color name="sl_color_session_canvas">#151B17</color>
+    <color name="sl_color_session_surface">#1D2721</color>
+    <color name="sl_color_session_rust">#3D291C</color>
+    <color name="sl_color_session_green">#1E3728</color>
+    <color name="sl_color_session_accent">#9AD7AE</color>
+    <color name="sl_color_session_text">#E3EADF</color>
+    <color name="sl_color_session_muted">#A9B6AB</color>
+
+    <!-- Backwards-compatible aliases used by existing components. -->
+    <color name="sl_color_surface_quiet">#101612</color>
+    <color name="sl_color_surface_elevated">#1A231D</color>
+    <color name="sl_color_media">#151B17</color>
 </resources>

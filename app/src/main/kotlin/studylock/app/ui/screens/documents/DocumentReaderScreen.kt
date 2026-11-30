@@ -24,7 +24,9 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,8 +42,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
 import studylock.app.AppUiState
+import studylock.app.ui.components.DetailHeader
 import studylock.app.documents.DocumentMeta
 import studylock.app.documents.DocumentStore
 import studylock.app.documents.DocumentType
@@ -54,6 +58,7 @@ fun DocumentReaderScreen(
     documentId: String,
     state: AppUiState,
     store: DocumentStore,
+    onBack: () -> Unit,
     onPositionChanged: (String, Int) -> Unit
 ) {
     val document = state.documents.firstOrNull { it.id == documentId }
@@ -66,10 +71,36 @@ fun DocumentReaderScreen(
         EmptyState(title = "Document unavailable", body = "This file is no longer on this phone.")
         return
     }
-    when (document.type) {
-        DocumentType.PDF -> PdfReader(document, file, onPositionChanged)
-        DocumentType.IMAGE -> ImageReader(file)
-        DocumentType.TEXT -> TextReader(document, file, onPositionChanged)
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            DetailHeader(
+                title = document.displayName,
+                subtitle = if (document.type == DocumentType.PDF) {
+                    "Page ${document.lastPosition + 1} · Resumed"
+                } else {
+                    "Position ${document.lastPosition + 1} · Resumed"
+                },
+                onBack = onBack,
+                backIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                action = {
+                    Box(Modifier.size(48.dp))
+                },
+                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
+            )
+            LinearProgressIndicator(
+                progress = { 0.28f },
+                modifier = Modifier.fillMaxWidth().height(3.dp),
+                color = colorResource(studylock.app.R.color.sl_color_hero_green),
+                trackColor = Color.Transparent
+            )
+            Box(modifier = Modifier.weight(1f)) {
+                when (document.type) {
+                    DocumentType.PDF -> PdfReader(document, file, onPositionChanged)
+                    DocumentType.IMAGE -> ImageReader(file)
+                    DocumentType.TEXT -> TextReader(document, file, onPositionChanged)
+                }
+            }
+        }
     }
 }
 
@@ -137,12 +168,16 @@ private fun PdfReader(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     description = "Previous page",
                     enabled = page > 0,
+                    containerColor = Color.White,
+                    contentColor = Color.Black,
                     onClick = { page-- }
                 )
                 PageArrow(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     description = "Next page",
                     enabled = page < pageCount - 1,
+                    containerColor = colorResource(studylock.app.R.color.sl_color_hero_green),
+                    contentColor = Color.White,
                     onClick = { page++ }
                 )
             }
@@ -155,22 +190,26 @@ private fun PageArrow(
     icon: ImageVector,
     description: String,
     enabled: Boolean,
+    containerColor: Color,
+    contentColor: Color,
     onClick: () -> Unit
 ) {
-    IconButton(
+    Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
+        modifier = Modifier.size(52.dp),
+        shape = CircleShape,
+        color = containerColor,
+        shadowElevation = 6.dp
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(28.dp)
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = description,
+                tint = contentColor,
+                modifier = Modifier.size(28.dp)
+            )
+        }
     }
 }
 

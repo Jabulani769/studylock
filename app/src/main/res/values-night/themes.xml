@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- StudyLock Dark Theme — Material 3 per owner-approved D-09/D-10 -->
-    <!-- Base colors: #181C14, #3C3D37, #697565, #ECDFCC -->
+    <!-- Dark colours per amended D-09: #101612 charcoal, #1A231D surfaces,
+         #21402F green and #8FD3A6 mint accents. -->
 
     <style name="Theme.StudyLock" parent="Theme.AppCompat.DayNight.NoActionBar">
         <!-- Primary -->

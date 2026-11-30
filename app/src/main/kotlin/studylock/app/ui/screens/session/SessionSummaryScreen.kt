@@ -1,6 +1,9 @@
 package studylock.app.ui.screens.session
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,13 +11,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,17 +34,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import java.util.Locale
 import studylock.app.AppUiState
+import studylock.app.R
 import studylock.app.TodayState
+import studylock.app.ui.components.DetailHeader
 import studylock.app.ui.components.DetailRow
 import studylock.app.ui.components.EmptyState
+import studylock.app.ui.components.OrganicHeroCard
+import studylock.app.ui.components.OutlinePillButton
+import studylock.app.ui.components.PillButton
 import studylock.app.ui.components.PrimaryActionButton
+import studylock.app.ui.components.ScreenCanvas
 import studylock.app.ui.components.SecondaryActionButton
 import studylock.app.ui.components.SectionHeading
+import studylock.app.ui.components.SegmentedTabs
+import studylock.app.ui.components.SoftChip
+import studylock.app.ui.components.StatTile
 import studylock.app.ui.components.StatusChip
 import studylock.app.ui.components.StudyLockCard
+import studylock.app.ui.components.TintedCard
 import studylock.app.ui.theme.Spacing
 import studylock.focus.LearningEvidence
 import studylock.focus.SessionInterruption
@@ -64,47 +92,65 @@ fun SessionSummaryScreen(
             PrimaryActionButton(text = "Back to Today", onClick = onDone)
         }
     } else {
+        ScreenCanvas(blobColor = colorResource(R.color.sl_color_blob)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.lg, vertical = Spacing.xl)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
+                .padding(bottom = Spacing.xxl)
         ) {
-            Text(
-                text = if (session.state == SessionState.EARLY_EXIT) "Session ended early" else "Session recorded",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            Text(
-                text = "Your time has been saved. Time alone does not mark a topic as understood or mastered.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(Spacing.xl))
-
             val module = state.module(session.moduleId)
             val topic = state.topic(session.moduleId, session.topicId)
-            StudyLockCard {
-                StatusChip(
-                    text = module?.code ?: module?.name ?: "Study session",
-                    emphasized = true
+
+            DetailHeader(
+                title = "Session summary",
+                onBack = onDone,
+                backIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft
+            )
+            Spacer(Modifier.height(Spacing.lg))
+
+            OrganicHeroCard(
+                eyebrow = if (session.state == SessionState.EARLY_EXIT) "Ended early" else "Completed",
+                title = "${session.elapsedActiveMinutes} min",
+                subtitle = "${module?.code ?: module?.name ?: "Study session"} · ${topic?.title ?: "Session"}",
+                containerColor = colorResource(R.color.sl_color_hero_green),
+                onColor = Color.White,
+                circleColor = colorResource(R.color.sl_color_hero_green_light),
+                deepCircleColor = colorResource(R.color.sl_color_hero_green_dark),
+                trailing = {
+                    Box(
+                        Modifier
+                            .size(58.dp)
+                            .clip(CircleShape)
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = colorResource(R.color.sl_color_hero_green),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+            )
+
+            Spacer(Modifier.height(Spacing.md))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                StatTile(
+                    modifier = Modifier.weight(1f),
+                    containerColor = colorResource(R.color.sl_color_hero_lavender),
+                    contentColor = colorResource(R.color.sl_color_on_lavender),
+                    value = session.interruptionCount.toString(),
+                    label = interruptionSummary(session.interruptionCount, session.interruptionSeconds)
                 )
-                Spacer(Modifier.height(Spacing.md))
-                Text(
-                    text = topic?.title ?: "Session",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(Modifier.height(Spacing.lg))
-                DetailRow(label = "Elapsed time", value = formatElapsed(session.elapsedActiveSeconds, session.elapsedActiveMinutes))
-                DetailRow(
-                    label = "Interruptions",
-                    value = interruptionSummary(session.interruptionCount, session.interruptionSeconds)
-                )
-                DetailRow(
-                    label = "Result",
-                    value = if (session.state == SessionState.EARLY_EXIT) "Ended early" else "Completed"
+                StatTile(
+                    modifier = Modifier.weight(1f),
+                    containerColor = colorResource(R.color.sl_color_hero_peach),
+                    contentColor = colorResource(R.color.sl_color_on_peach),
+                    value = if (session.state == SessionState.EARLY_EXIT) "Early exit" else "On time",
+                    label = "no early exit"
                 )
             }
 
@@ -133,26 +179,14 @@ fun SessionSummaryScreen(
             Spacer(Modifier.height(Spacing.md))
             val recordedEvidence = session.learningEvidence
             StudyLockCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    LearningEvidence.entries.forEach { evidence ->
-                        FilterChip(
-                            selected = recordedEvidence == evidence,
-                            onClick = {
-                                onSetLearningEvidence(
-                                    if (recordedEvidence == evidence) null else evidence
-                                )
-                            },
-                            label = { Text(evidence.label()) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        )
+                SegmentedTabs(
+                    labels = LearningEvidence.entries.map { it.label() },
+                    selectedIndex = LearningEvidence.entries.indexOf(recordedEvidence).coerceAtLeast(0),
+                    onSelect = { index ->
+                        val evidence = LearningEvidence.entries[index]
+                        onSetLearningEvidence(if (recordedEvidence == evidence) null else evidence)
                     }
-                }
+                )
                 Spacer(Modifier.height(Spacing.md))
                 Text(
                     text = if (recordedEvidence == null) {
@@ -171,92 +205,142 @@ fun SessionSummaryScreen(
                 is TodayState.Unavailable -> today.next
                 else -> null
             }
-            if (next != null) {
-                Spacer(Modifier.height(Spacing.xxl))
-                SectionHeading(title = "Next scheduled topic")
-                Spacer(Modifier.height(Spacing.md))
-                StudyLockCard {
-                    Text(
-                        text = next.topic.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${next.module.code ?: next.module.name} · ${
-                            next.date.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM"))
-                        }",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
             if (session.topicId != null) {
-                SecondaryActionButton(
-                    text = "Record recall check",
-                    onClick = { showRecall = true }
-                )
-                Spacer(Modifier.height(Spacing.sm))
+                StudyLockCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(colorResource(R.color.sl_color_hero_lavender)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("?", style = MaterialTheme.typography.titleLarge, color = colorResource(R.color.sl_color_on_lavender))
+                        }
+                        Spacer(Modifier.width(Spacing.md))
+                        Column(Modifier.weight(1f)) {
+                            Text("Recall check", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text("From memory, no notes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        SoftChip(
+                            text = "Add score",
+                            containerColor = colorResource(R.color.sl_color_card_quiet),
+                            contentColor = colorResource(R.color.sl_color_text_primary),
+                            modifier = Modifier.clickable { showRecall = true }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(Spacing.lg))
             }
-            PrimaryActionButton(text = "Back to Today", onClick = onDone)
-            Spacer(Modifier.height(Spacing.sm))
-            Text(
-                text = "Ending early is recorded neutrally. You can continue without a penalty.",
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (next != null) {
+                TintedCard(
+                    containerColor = colorResource(R.color.sl_color_hero_peach),
+                    contentColor = colorResource(R.color.sl_color_on_peach)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Up next", style = MaterialTheme.typography.bodyMedium, color = colorResource(R.color.sl_color_on_peach))
+                            Text(
+                                "${next.topic.title} · ${
+                                    next.date.format(java.time.format.DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
+                                }",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colorResource(R.color.sl_color_on_peach)
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = colorResource(R.color.sl_color_on_peach)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(Spacing.lg))
+            }
+            PillButton(
+                text = "Back to Today",
+                onClick = onDone,
+                containerColor = colorResource(R.color.sl_color_hero_green),
+                contentColor = Color.White
             )
             Spacer(Modifier.height(Spacing.xl))
+        }
         }
     }
 
     if (showRecall && session?.topicId != null) {
-        val correct = correctText.toIntOrNull()
-        val total = totalText.toIntOrNull()
-        val valid = correct != null && total != null && total > 0 && correct in 0..total
-        AlertDialog(
-            onDismissRequest = { showRecall = false },
-            title = { Text("Record recall check") },
-            text = {
-                Column {
+        val correct = correctText.toIntOrNull() ?: 7
+        val total = (totalText.toIntOrNull() ?: 10).coerceAtLeast(1)
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showRecall = false }) {
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+                color = colorResource(R.color.sl_color_card),
+                shadowElevation = 24.dp
+            ) {
+                Column(modifier = Modifier.padding(Spacing.xl)) {
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(colorResource(R.color.sl_color_hero_mint)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Check, contentDescription = null, tint = colorResource(R.color.sl_color_on_mint))
+                    }
+                    Spacer(Modifier.height(Spacing.md))
+                    Text("Recall check", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text(
-                        text = "Enter how many questions you answered correctly from recall, without notes. This is your own result and is never inferred from time.",
-                        style = MaterialTheme.typography.bodySmall,
+                        "From memory, no notes. How many questions did you get right?",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(Modifier.height(Spacing.lg))
+                    ScoreStepper(label = "Correct", value = correct, onValueChange = { correctText = it.toString() })
                     Spacer(Modifier.height(Spacing.md))
-                    OutlinedTextField(
-                        value = correctText,
-                        onValueChange = { correctText = it },
-                        label = { Text("Correct") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    ScoreStepper(label = "Total", value = total, onValueChange = { totalText = it.toString() })
+                    Spacer(Modifier.height(Spacing.lg))
+                    PillButton(
+                        text = "Save result",
+                        onClick = {
+                            onRecordAssessment(correct.coerceIn(0, total), total)
+                            correctText = ""
+                            totalText = ""
+                            showRecall = false
+                        },
+                        containerColor = colorResource(R.color.sl_color_hero_green),
+                        contentColor = Color.White
                     )
-                    OutlinedTextField(
-                        value = totalText,
-                        onValueChange = { totalText = it },
-                        label = { Text("Total questions") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Spacer(Modifier.height(Spacing.sm))
+                    OutlinePillButton(text = "Cancel", onClick = { showRecall = false })
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = valid,
-                    onClick = {
-                        onRecordAssessment(correct!!, total!!)
-                        correctText = ""
-                        totalText = ""
-                        showRecall = false
-                    }
-                ) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRecall = false }) { Text("Cancel") }
             }
-        )
+        }
+    }
+}
+
+@Composable
+private fun ScoreStepper(label: String, value: Int, onValueChange: (Int) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        StepCircle("−") { onValueChange((value - 1).coerceAtLeast(0)) }
+        Spacer(Modifier.width(Spacing.md))
+        Text(value.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.width(Spacing.md))
+        StepCircle("+") { onValueChange(value + 1) }
+    }
+}
+
+@Composable
+private fun StepCircle(symbol: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(colorResource(R.color.sl_color_hero_mint))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(symbol, style = MaterialTheme.typography.headlineMedium, color = colorResource(R.color.sl_color_on_mint))
     }
 }
 

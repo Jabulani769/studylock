@@ -20,11 +20,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -253,14 +255,15 @@ fun SegmentedTabs(
                 Surface(
                     modifier = Modifier.weight(1f),
                     shape = CircleShape,
-                    color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                    shadowElevation = if (selected) 4.dp else 0.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary
+                    else Color.Transparent,
+                    shadowElevation = if (selected) 3.dp else 0.dp,
                     onClick = { onSelect(index) }
                 ) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) MaterialTheme.colorScheme.primary
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(vertical = Spacing.sm)
@@ -341,6 +344,58 @@ fun CenteredMessage(
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * A card tinted with one of the reference palette's accent colours. Used for
+ * the lavender "why this topic", peach "data readiness" and rust information
+ * cards in the Material 3 redesign.
+ */
+@Composable
+fun TintedCard(
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    fillWidth: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(Spacing.lg),
+    content: @Composable () -> Unit
+) {
+    Card(
+        modifier = if (fillWidth) modifier.fillMaxWidth() else modifier,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        shape = MaterialTheme.shapes.large
+    ) {
+        Column(modifier = Modifier.padding(contentPadding)) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                content()
+            }
+        }
+    }
+}
+
+/** Small circular icon badge used on coloured information cards. */
+@Composable
+fun CircleBadge(
+    icon: ImageVector,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(containerColor),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(20.dp)
         )
     }
 }

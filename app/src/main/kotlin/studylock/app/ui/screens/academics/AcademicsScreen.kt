@@ -17,17 +17,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -54,13 +63,23 @@ import studylock.app.AppUiState
 import studylock.app.ModuleWithTopics
 import studylock.app.documents.DocumentMeta
 import studylock.app.parseOutline
+import studylock.app.ui.components.DetailHeader
 import studylock.app.ui.components.DetailRow
 import studylock.app.ui.components.EmptyState
+import studylock.app.ui.components.HeaderIconButton
+import studylock.app.ui.components.OrganicHeroCard
+import studylock.app.ui.components.OutlinePillButton
+import studylock.app.ui.components.PillButton
 import studylock.app.ui.components.PrimaryActionButton
+import studylock.app.ui.components.ScreenCanvas
+import studylock.app.ui.components.ScreenHeader
 import studylock.app.ui.components.SecondaryActionButton
 import studylock.app.ui.components.SectionHeading
+import studylock.app.ui.components.SoftChip
+import studylock.app.ui.components.StatsHeroCard
 import studylock.app.ui.components.StatusChip
 import studylock.app.ui.components.StudyLockCard
+import studylock.app.ui.components.TintedCard
 import studylock.app.ui.theme.Spacing
 import studylock.domain.Module
 import studylock.domain.Topic
@@ -81,137 +100,128 @@ fun AcademicsScreen(
     var editingModule by remember { mutableStateOf<ModuleWithTopics?>(null) }
     var removingModule by remember { mutableStateOf<ModuleWithTopics?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
-    ) {
-        val semester = state.semester
-        if (semester == null) {
-            EmptyState(
-                title = "No semester yet",
-                body = "Add the academic year and semester label to start recording modules and topics.",
-                actionLabel = "Set up my semester",
-                onAction = onOpenSetup
-            )
-        } else {
-
-            StudyLockCard {
-                Text(
-                    text = "Current semester",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.height(Spacing.sm))
-                Text(
-                    text = semester.label,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = semester.academicYear,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(Spacing.md))
-                DetailRow(
-                    label = "Start date",
-                    value = semester.startDate?.format(
-                        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
-                    ) ?: "Not provided"
-                )
-                DetailRow(label = "Modules", value = state.modules.size.toString())
-                DetailRow(
-                    label = "Topics",
-                    value = state.modules.sumOf { it.topics.size }.toString()
-                )
-                Spacer(Modifier.height(Spacing.sm))
-                TextButton(onClick = { showEditSemester = true }) { Text("Edit semester") }
-            }
-
-            if (state.pendingTopicMatches.isNotEmpty()) {
-                Spacer(Modifier.height(Spacing.xxl))
-                SectionHeading(
-                    title = "Confirm prior learning",
-                    supporting = "These topics look similar. Only confirm a match if it is the same topic you already studied."
-                )
-                Spacer(Modifier.height(Spacing.md))
-                state.pendingTopicMatches.forEach { match ->
-                    StudyLockCard {
-                        Text(
-                            text = "Possible match",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(Spacing.sm))
-                        DetailRow(
-                            label = "Earlier topic",
-                            value = state.topicTitle(match.existingTopicId) ?: "Earlier learning"
-                        )
-                        DetailRow(
-                            label = "Outline topic",
-                            value = state.topicTitle(match.newTopicId) ?: "New topic"
-                        )
-                        DetailRow(
-                            label = "Match confidence",
-                            value = "${(match.matchConfidence * 100).toInt()}%"
-                        )
-                        val reason = match.matchReason
-                        if (!reason.isNullOrBlank()) {
-                            Text(
-                                text = reason,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(Modifier.height(Spacing.md))
-                        PrimaryActionButton(
-                            text = "Confirm this match",
-                            onClick = { onConfirmMatch(match.id) }
-                        )
-                    }
-                    Spacer(Modifier.height(Spacing.md))
-                }
-            }
-    
-            Spacer(Modifier.height(Spacing.xxl))
-            SectionHeading(
-                title = "Modules",
-                supporting = "Add only registered modules. Topics can be added as outlines arrive."
-            )
-            Spacer(Modifier.height(Spacing.md))
-    
-            if (state.modules.isEmpty()) {
+    ScreenCanvas(blobColor = colorResource(R.color.sl_color_blob_lavender)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
+                .padding(bottom = Spacing.xxl)
+        ) {
+            val semester = state.semester
+            if (semester == null) {
+                ScreenHeader(eyebrow = "Your studies", title = "Academics")
+                Spacer(Modifier.height(Spacing.xl))
                 EmptyState(
-                    title = "No modules yet",
-                    body = "Add the modules you are registered for. Each module keeps its own topic list and lecturer order.",
-                    actionLabel = "Add a module",
-                    onAction = { showAddModule = true }
+                    title = "No semester yet",
+                    body = "Add the academic year and semester label to start recording modules and topics.",
+                    actionLabel = "Set up my semester",
+                    onAction = onOpenSetup
                 )
             } else {
-                state.modules.forEach { moduleWithTopics ->
-                    ModuleCard(
-                        moduleWithTopics = moduleWithTopics,
-                        onClick = { onOpenModule(moduleWithTopics.module.id) },
-                        onEdit = { editingModule = moduleWithTopics },
-                        onRemove = { removingModule = moduleWithTopics }
-                    )
-                    Spacer(Modifier.height(Spacing.md))
+                ScreenHeader(
+                    eyebrow = "${semester.label.uppercase(Locale.getDefault())} · ${semester.academicYear}",
+                    title = "Academics",
+                    trailing = {
+                        HeaderIconButton(
+                            icon = Icons.Filled.Edit,
+                            label = "Edit semester",
+                            onClick = { showEditSemester = true },
+                            containerColor = colorResource(R.color.sl_color_accent_light),
+                            contentColor = colorResource(R.color.sl_color_on_mint)
+                        )
+                    }
+                )
+                Spacer(Modifier.height(Spacing.lg))
+                StatsHeroCard(
+                    stats = listOf(
+                        state.modules.size.toString() to "modules",
+                        state.modules.sumOf { it.topics.size }.toString() to "topics",
+                        (semester.startDate?.format(
+                            DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+                        ) ?: "Not set") to "start date"
+                    ),
+                    containerColor = colorResource(R.color.sl_color_hero_lavender),
+                    onColor = colorResource(R.color.sl_color_on_lavender),
+                    circleColor = colorResource(R.color.sl_color_hero_lavender_light),
+                    deepCircleColor = colorResource(R.color.sl_color_hero_lavender)
+                )
+
+                if (state.pendingTopicMatches.isNotEmpty()) {
+                    Spacer(Modifier.height(Spacing.lg))
+                    TintedCard(
+                        containerColor = colorResource(R.color.sl_color_hero_peach),
+                        contentColor = colorResource(R.color.sl_color_on_peach)
+                    ) {
+                        Text(
+                            text = "Studied some of these before?",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colorResource(R.color.sl_color_on_peach)
+                        )
+                        Text(
+                            text = "${state.pendingTopicMatches.size} topic(s) look familiar. Confirm prior learning.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colorResource(R.color.sl_color_on_peach)
+                        )
+                        Spacer(Modifier.height(Spacing.md))
+                        state.pendingTopicMatches.forEach { match ->
+                            DetailRow(
+                                label = state.topicTitle(match.existingTopicId) ?: "Earlier learning",
+                                value = state.topicTitle(match.newTopicId) ?: "New topic"
+                            )
+                        }
+                        Spacer(Modifier.height(Spacing.sm))
+                        PillButton(
+                            text = "Review ${state.pendingTopicMatches.size} topic(s)",
+                            onClick = { onConfirmMatch(state.pendingTopicMatches.first().id) },
+                            containerColor = colorResource(R.color.sl_color_hero_green),
+                            contentColor = colorResource(R.color.sl_color_on_green),
+                            modifier = Modifier.fillMaxWidth(0.62f)
+                        )
+                    }
                 }
-                PrimaryActionButton(
-                    text = "Add another module",
-                    onClick = { showAddModule = true }
+
+                Spacer(Modifier.height(Spacing.xxl))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Modules", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.weight(1f))
+                    SoftChip(
+                        text = "+ Add",
+                        containerColor = colorResource(R.color.sl_color_card_quiet),
+                        contentColor = colorResource(R.color.sl_color_text_primary),
+                        modifier = Modifier.clickable { showAddModule = true }
+                    )
+                }
+                Spacer(Modifier.height(Spacing.md))
+
+                if (state.modules.isEmpty()) {
+                    EmptyState(
+                        title = "No modules yet",
+                        body = "Add the modules you are registered for. Each module keeps its own topic list and lecturer order.",
+                        actionLabel = "Add a module",
+                        onAction = { showAddModule = true }
+                    )
+                } else {
+                    state.modules.forEach { moduleWithTopics ->
+                        ModuleCard(
+                            moduleWithTopics = moduleWithTopics,
+                            state = state,
+                            onClick = { onOpenModule(moduleWithTopics.module.id) },
+                            onEdit = { editingModule = moduleWithTopics },
+                            onRemove = { removingModule = moduleWithTopics }
+                        )
+                        Spacer(Modifier.height(Spacing.md))
+                    }
+                    OutlinePillButton(text = "+ Add module", onClick = { showAddModule = true })
+                }
+
+                Spacer(Modifier.height(Spacing.lg))
+                Text(
+                    text = "Removing a module hides it from planning. Topics and history stay on this phone.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-    
-            Spacer(Modifier.height(Spacing.xl))
-            Text(
-                text = "Open a module to add topics manually or paste a lecturer outline. Lecturer order is preserved and you can rename or remove entries later.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(Spacing.xl))
         }
     }
 
@@ -235,24 +245,24 @@ fun AcademicsScreen(
             }
         )
     }
-    if (editingModule != null) {
+    editingModule?.let { target ->
         EditModuleDialog(
-            module = editingModule!!.module,
+            module = target.module,
             onDismiss = { editingModule = null },
             onConfirm = { name, code ->
-                onRenameModule(editingModule!!.module.id, name, code)
+                onRenameModule(target.module.id, name, code)
                 editingModule = null
             }
         )
     }
-    if (removingModule != null) {
+    removingModule?.let { target ->
         ConfirmRemoveDialog(
-            title = "Delete ${removingModule!!.module.name}?",
+            title = "Delete ${target.module.name}?",
             body = "The module is hidden from your plan. Its topics, topic history and session records are kept on this phone.",
             confirmLabel = "Confirm",
             onDismiss = { removingModule = null },
             onConfirm = {
-                onRemoveModule(removingModule!!.module.id)
+                onRemoveModule(target.module.id)
                 removingModule = null
             }
         )
@@ -263,6 +273,7 @@ fun AcademicsScreen(
 fun ModuleDetailScreen(
     state: AppUiState,
     moduleId: UUID,
+    onBack: () -> Unit,
     onAddTopic: (title: String) -> Unit,
     onImportOutline: (String) -> Unit,
     onRenameTopic: (UUID, String) -> Unit,
@@ -296,103 +307,105 @@ fun ModuleDetailScreen(
             )
         }
     } else {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
-    ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = colorResource(R.color.sl_color_accent_primary)
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
-            shape = MaterialTheme.shapes.large
+    ScreenCanvas(blobColor = colorResource(R.color.sl_color_blob_lavender)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
+                .padding(bottom = Spacing.xxl)
         ) {
-            Row(modifier = Modifier.padding(Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(60.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(colorResource(R.color.sl_color_media)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("▶", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            DetailHeader(
+                title = "Module",
+                onBack = onBack,
+                backIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                action = {
+                    Box {
+                        HeaderIconButton(
+                            icon = Icons.Filled.MoreVert,
+                            label = "Module options",
+                            onClick = { showImportOutline = true },
+                            containerColor = colorResource(R.color.sl_color_card),
+                            contentColor = colorResource(R.color.sl_color_text_primary)
+                        )
+                    }
                 }
-                Spacer(Modifier.width(Spacing.md))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = moduleWithTopics.module.name,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = Color.White
-                    )
-                    Text(
-                        text = moduleWithTopics.module.code ?: "Your module",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.85f)
-                    )
-                    Spacer(Modifier.height(Spacing.sm))
-                    Text(
-                        text = "${moduleWithTopics.topics.size} topics · ${outlineStatusLabel(moduleWithTopics.module.outlineStatus)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(Spacing.md))
-        SecondaryActionButton(
-            text = "Import outline",
-            onClick = { showImportOutline = true }
-        )
-
-        Spacer(Modifier.height(Spacing.xxl))
-        SectionHeading(
-            title = "Topics",
-            supporting = "Lecturer order is preserved. This is the sequence used for coverage."
-        )
-        Spacer(Modifier.height(Spacing.md))
-
-        if (moduleWithTopics.topics.isEmpty()) {
-            EmptyState(
-                title = "No topics yet",
-                body = "Add the topics you know, in lecturer order. Leave out anything you have not received.",
-                actionLabel = "Add a topic",
-                onAction = { showAddTopic = true }
             )
-        } else {
-            moduleWithTopics.topics.forEachIndexed { index, topic ->
-                TopicRow(
-                    index = index,
-                    topic = topic,
-                    onEdit = { editingTopic = topic },
-                    onRemove = { removingTopic = topic },
-                    onAddDocument = {
-                        pendingDocumentTopic = topic.id
-                        documentPicker.launch("*/*")
-                    },
-                    documents = state.documents.filter { it.topicId == topic.id.toString() },
-                    onOpenDocument = onOpenTopicDocument
-                )
-                if (index != moduleWithTopics.topics.lastIndex) {
-                    Spacer(Modifier.height(Spacing.sm))
-                }
-            }
             Spacer(Modifier.height(Spacing.lg))
-            PrimaryActionButton(
-                text = "Add another topic",
-                onClick = { showAddTopic = true }
+            OrganicHeroCard(
+                eyebrow = moduleWithTopics.module.code ?: "Your module",
+                title = moduleWithTopics.module.name,
+                containerColor = colorResource(R.color.sl_color_hero_lavender),
+                onColor = colorResource(R.color.sl_color_on_lavender),
+                circleColor = colorResource(R.color.sl_color_hero_lavender_light),
+                deepCircleColor = colorResource(R.color.sl_color_hero_lavender),
+                footer = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        SoftChip(
+                            text = "${moduleWithTopics.topics.size} topics",
+                            containerColor = colorResource(R.color.sl_color_card_quiet),
+                            contentColor = colorResource(R.color.sl_color_on_lavender)
+                        )
+                        SoftChip(
+                            text = outlineStatusLabel(moduleWithTopics.module.outlineStatus),
+                            containerColor = colorResource(R.color.sl_color_hero_green),
+                            contentColor = Color.White
+                        )
+                    }
+                }
+            )
+            Spacer(Modifier.height(Spacing.lg))
+            PillButton(
+                text = "↑  Import outline",
+                onClick = { showImportOutline = true },
+                containerColor = colorResource(R.color.sl_color_hero_mint),
+                contentColor = colorResource(R.color.sl_color_on_mint)
+            )
+
+            Spacer(Modifier.height(Spacing.xxl))
+            Text(
+                "Topics, lecturer order",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(Spacing.md))
+
+            if (moduleWithTopics.topics.isEmpty()) {
+                EmptyState(
+                    title = "No topics yet",
+                    body = "Add the topics you know, in lecturer order. Leave out anything you have not received.",
+                    actionLabel = "Add a topic",
+                    onAction = { showAddTopic = true }
+                )
+            } else {
+                StudyLockCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                    moduleWithTopics.topics.forEachIndexed { index, topic ->
+                        TopicRow(
+                            index = index,
+                            topic = topic,
+                            onEdit = { editingTopic = topic },
+                            onRemove = { removingTopic = topic },
+                            onAddDocument = {
+                                pendingDocumentTopic = topic.id
+                                documentPicker.launch("*/*")
+                            },
+                            documents = state.documents.filter { it.topicId == topic.id.toString() },
+                            learningEvents = state.learningEvents,
+                            onOpenDocument = onOpenTopicDocument
+                        )
+                    }
+                }
+                Spacer(Modifier.height(Spacing.lg))
+                OutlinePillButton(text = "+  Add topic", onClick = { showAddTopic = true })
+            }
+
+            Spacer(Modifier.height(Spacing.lg))
+            Text(
+                text = "Topics are information you provided, not generated.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
-        Spacer(Modifier.height(Spacing.xl))
-        Text(
-            text = "Topics added here are marked as information you provided. Nothing is imported or generated.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(Spacing.xl))
     }
     }
 
@@ -414,24 +427,24 @@ fun ModuleDetailScreen(
             }
         )
     }
-    if (editingTopic != null) {
+    editingTopic?.let { target ->
         EditTopicDialog(
-            initialTitle = editingTopic!!.title,
+            initialTitle = target.title,
             onDismiss = { editingTopic = null },
             onConfirm = { title ->
-                onRenameTopic(editingTopic!!.id, title)
+                onRenameTopic(target.id, title)
                 editingTopic = null
             }
         )
     }
-    if (removingTopic != null) {
+    removingTopic?.let { target ->
         ConfirmRemoveDialog(
-            title = "Delete ${removingTopic!!.title}?",
+            title = "Delete ${target.title}?",
             body = "The topic is marked as removed and hidden from your plan. Past learning records and answers are kept on this phone.",
             confirmLabel = "Confirm",
             onDismiss = { removingTopic = null },
             onConfirm = {
-                onRemoveTopic(removingTopic!!.id)
+                onRemoveTopic(target.id)
                 removingTopic = null
             }
         )
@@ -439,49 +452,100 @@ fun ModuleDetailScreen(
 }
 
 @Composable
+private fun Stat(text: String, label: String) {
+    Column {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.displaySmall,
+            color = colorResource(R.color.sl_color_on_lavender)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = colorResource(R.color.sl_color_on_lavender)
+        )
+    }
+}
+
+@Composable
 private fun ModuleCard(
     moduleWithTopics: ModuleWithTopics,
+    state: AppUiState,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onRemove: () -> Unit
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val studiedIds = state.learningEvents.map { it.topicId }.toSet()
+    val covered = moduleWithTopics.topics.count { it.id in studiedIds }
+    val progress = if (moduleWithTopics.topics.isEmpty()) 0f
+    else covered.toFloat() / moduleWithTopics.topics.size
+    val tint = when (moduleWithTopics.topics.firstOrNull()?.sourceStatus) {
+        "RECEIVED", "VERIFIED" -> R.color.sl_color_hero_mint
+        else -> R.color.sl_color_hero_lavender
+    }
     StudyLockCard(modifier = Modifier.clickable(onClick = onClick)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colorResource(tint)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = moduleWithTopics.module.code
+                        ?.take(3)?.uppercase(Locale.getDefault())
+                        ?: moduleWithTopics.module.name.take(2).uppercase(Locale.getDefault()),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colorResource(R.color.sl_color_on_mint)
+                )
+            }
+            Spacer(Modifier.width(Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = moduleWithTopics.module.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = moduleWithTopics.module.code ?: "No module code",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "${moduleWithTopics.module.code ?: "No code"} · ${moduleWithTopics.topics.size} topics",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            StatusChip(text = "${moduleWithTopics.topics.size} topics")
-        }
-        Spacer(Modifier.height(Spacing.sm))
-        Text(
-            text = outlineStatusLabel(moduleWithTopics.module.outlineStatus),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(Spacing.sm))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onEdit) { Text("Edit") }
-            IconButton(onClick = onRemove) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_remove),
-                    contentDescription = "Remove module",
-                    tint = MaterialTheme.colorScheme.error
-                )
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = "Module options",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Edit module") },
+                        onClick = { menuOpen = false; onEdit() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete module") },
+                        onClick = { menuOpen = false; onRemove() }
+                    )
+                }
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
+        Spacer(Modifier.height(Spacing.sm))
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+            color = colorResource(R.color.sl_color_hero_green),
+            trackColor = colorResource(R.color.sl_color_card_quiet)
+        )
     }
 }
 
@@ -493,69 +557,76 @@ private fun TopicRow(
     onRemove: () -> Unit,
     onAddDocument: () -> Unit,
     documents: List<DocumentMeta>,
+    learningEvents: List<studylock.domain.LearningEvent>,
     onOpenDocument: (String) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(modifier = Modifier.padding(Spacing.md).fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val evidence = learningEvents.lastOrNull { it.topicId == topic.id }?.evidence
+    val statusLabel = when (evidence) {
+        "STUDIED", "STUDY" -> "Studied"
+        "UNDERSTOOD" -> "Understood"
+        "MASTERED" -> "Mastered"
+        else -> "New"
+    }
+    val studied = statusLabel != "New"
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(46.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(colorResource(R.color.sl_color_accent_primary)),
+                    .background(
+                        colorResource(
+                            if (studied) R.color.sl_color_hero_mint else R.color.sl_color_hero_lavender
+                        )
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                Text("▶", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = (index + 1).toString(),
+                    color = colorResource(R.color.sl_color_on_mint),
+                    style = MaterialTheme.typography.titleLarge
+                )
             }
+            Spacer(Modifier.width(Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${index + 1}. ${topic.title}",
+                    text = topic.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    text = if (topic.sourceStatus == "RECEIVED") {
-                        "Added by you"
-                    } else {
-                        "Source not provided"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                SoftChip(
+                    text = statusLabel,
+                    containerColor = colorResource(R.color.sl_color_card_quiet),
+                    contentColor = colorResource(R.color.sl_color_text_secondary)
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onAddDocument, modifier = Modifier.size(36.dp)) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(colorResource(R.color.sl_color_hero_lavender))
+                    .clickable(onClick = onAddDocument),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_attach),
+                    contentDescription = "Add document for this topic",
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Box {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(36.dp)) {
                     Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = "Add document for this topic",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        Icons.Filled.MoreVert,
+                        contentDescription = "Topic options",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = "Edit topic",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                IconButton(onClick = onRemove, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_remove),
-                        contentDescription = "Remove topic",
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
-                    )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(text = { Text("Rename topic") }, onClick = { menuOpen = false; onEdit() })
+                    DropdownMenuItem(text = { Text("Delete topic") }, onClick = { menuOpen = false; onRemove() })
                 }
             }
         }
@@ -573,7 +644,6 @@ private fun TopicRow(
                         .padding(vertical = Spacing.xs)
                 )
             }
-        }
         }
     }
 }

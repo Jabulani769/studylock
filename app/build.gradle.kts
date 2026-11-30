@@ -10,8 +10,8 @@ android {
         applicationId = "org.studylock.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
     // Must match the Kotlin source package (`studylock.app`) so manifest class
     // references such as `.MainActivity` resolve. applicationId stays org.studylock.app.

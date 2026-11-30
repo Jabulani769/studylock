@@ -1,7 +1,9 @@
 package studylock.app.ui.screens.exams
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -31,7 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -43,10 +48,16 @@ import studylock.app.ExamWithSections
 import studylock.app.R
 import studylock.app.StudyExamType
 import studylock.app.ui.components.EmptyState
+import studylock.app.ui.components.PillButton
 import studylock.app.ui.components.PrimaryActionButton
+import studylock.app.ui.components.ScreenCanvas
+import studylock.app.ui.components.ScreenHeader
 import studylock.app.ui.components.SectionHeading
+import studylock.app.ui.components.SoftChip
 import studylock.app.ui.components.StatusChip
 import studylock.app.ui.components.StudyLockCard
+import studylock.app.ui.components.TintedCard
+import androidx.compose.ui.res.colorResource
 import studylock.app.ui.theme.Spacing
 import studylock.domain.DataStatus
 
@@ -60,73 +71,83 @@ fun ExamsScreen(
     var showAddExam by remember { mutableStateOf(false) }
     var examToDelete by remember { mutableStateOf<ExamWithSections?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
-    ) {
-        if (state.modules.isEmpty()) {
-            EmptyState(
-                title = "Add modules before exams",
-                body = "An exam belongs to a registered module. Add at least one module first.",
-                actionLabel = "Open Academics",
-                onAction = onOpenAcademics
+    ScreenCanvas(blobColor = colorResource(R.color.sl_color_blob)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
+                .padding(bottom = Spacing.xxl)
+        ) {
+            ScreenHeader(
+                eyebrow = state.semester?.let {
+                    "${it.label.uppercase(Locale.getDefault())} · ${it.academicYear}"
+                } ?: "Your studies",
+                title = "Exams"
             )
-        } else {
+            Spacer(Modifier.height(Spacing.lg))
 
-            StudyLockCard {
-                Text(
-                    text = "Exam information",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+            if (state.modules.isEmpty()) {
+                EmptyState(
+                    title = "Add modules before exams",
+                    body = "An exam belongs to a registered module. Add at least one module first.",
+                    actionLabel = "Open Academics",
+                    onAction = onOpenAcademics
                 )
-                Spacer(Modifier.height(Spacing.sm))
+            } else {
+                TintedCard(
+                    containerColor = colorResource(R.color.sl_color_hero_peach),
+                    contentColor = colorResource(R.color.sl_color_on_peach)
+                ) {
+                    Text(
+                        text = "Only dates you enter",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colorResource(R.color.sl_color_on_peach)
+                    )
+                    Text(
+                        text = "The app never invents an official date. Accurate dates can raise a topic's priority later.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorResource(R.color.sl_color_on_peach)
+                    )
+                }
+
+                Spacer(Modifier.height(Spacing.xxl))
+                Text("Exams", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(Spacing.md))
+
+                if (state.exams.isEmpty()) {
+                    EmptyState(
+                        title = "No exam information yet",
+                        body = "You can record the confirmed structure now, even if the date has not been released.",
+                        actionLabel = "Add an exam",
+                        onAction = { showAddExam = true }
+                    )
+                } else {
+                    state.exams
+                        .sortedBy { it.exam.dateTime ?: java.time.LocalDateTime.MAX }
+                        .forEach { exam ->
+                            ExamCard(
+                                exam = exam,
+                                state = state,
+                                onRemove = { examToDelete = exam }
+                            )
+                            Spacer(Modifier.height(Spacing.md))
+                        }
+                    PillButton(
+                        text = "+  Add exam",
+                        onClick = { showAddExam = true },
+                        containerColor = colorResource(R.color.sl_color_hero_mint),
+                        contentColor = colorResource(R.color.sl_color_on_mint)
+                    )
+                }
+
+                Spacer(Modifier.height(Spacing.lg))
                 Text(
-                    text = "Structures and dates are kept separately. A date is only used when you record it. StudyLock never invents an official date.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "Accurate dates can change prioritisation later. An estimated date is labelled as estimated and is not treated as official.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-    
-            Spacer(Modifier.height(Spacing.xxl))
-            SectionHeading(
-                title = "Exams",
-                supporting = "Midsem and endsem structures are stored per module."
-            )
-            Spacer(Modifier.height(Spacing.md))
-    
-            if (state.exams.isEmpty()) {
-                EmptyState(
-                    title = "No exam information yet",
-                    body = "You can record the confirmed structure now, even if the date has not been released.",
-                    actionLabel = "Add an exam",
-                    onAction = { showAddExam = true }
-                )
-            } else {
-                state.exams
-                    .sortedBy { it.exam.dateTime ?: java.time.LocalDateTime.MAX }
-                    .forEach { exam ->
-                        ExamCard(
-                            exam = exam,
-                            state = state,
-                            onRemove = { examToDelete = exam }
-                        )
-                        Spacer(Modifier.height(Spacing.md))
-                    }
-                PrimaryActionButton(
-                    text = "Add another exam",
-                    onClick = { showAddExam = true }
-                )
-            }
-    
-            Spacer(Modifier.height(Spacing.xl))
-            Text(
-                text = "Accurate dates can change prioritisation later. An estimated date is labelled as estimated and is not treated as official.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(Spacing.xl))
         }
     }
 
@@ -140,14 +161,14 @@ fun ExamsScreen(
             }
         )
     }
-    if (examToDelete != null) {
+    examToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { examToDelete = null },
             title = { Text("Delete this exam?") },
             text = { Text("The stored exam structure and date will be removed from your plan.") },
             confirmButton = {
                 TextButton(onClick = {
-                    onDeleteExam(examToDelete!!.exam.id)
+                    onDeleteExam(target.exam.id)
                     examToDelete = null
                 }) {
                     Text("Confirm", color = MaterialTheme.colorScheme.error)
@@ -169,48 +190,82 @@ private fun ExamCard(
     StudyLockCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top
         ) {
+            val dateTime = exam.exam.dateTime
+            Column(
+                modifier = Modifier
+                    .width(72.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colorResource(R.color.sl_color_hero_lavender))
+                    .padding(vertical = Spacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (dateTime != null) {
+                    Text(
+                        text = dateTime.format(DateTimeFormatter.ofPattern("d")),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = colorResource(R.color.sl_color_on_lavender)
+                    )
+                    Text(
+                        text = dateTime.format(DateTimeFormatter.ofPattern("MMM"))
+                            .uppercase(Locale.getDefault()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colorResource(R.color.sl_color_on_lavender)
+                    )
+                } else {
+                    Text(
+                        text = "—",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = colorResource(R.color.sl_color_on_lavender)
+                    )
+                }
+            }
+            Spacer(Modifier.width(Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = type?.label ?: exam.exam.examType,
+                    text = module?.name ?: "Module removed",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = module?.let { it.code ?: it.name } ?: "Module removed",
+                    text = "${type?.label ?: exam.exam.examType} · ${exam.exam.examType.lowercase().replaceFirstChar { it.uppercase() }}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(Spacing.sm))
+                SoftChip(
+                    text = dateStatusLabel(exam.exam.dateStatus),
+                    containerColor = colorResource(R.color.sl_color_card_quiet),
+                    contentColor = colorResource(R.color.sl_color_text_primary)
+                )
+                Spacer(Modifier.height(Spacing.sm))
+                Text(
+                    text = examDateLabel(exam),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (dateTime != null) {
+                    Text(
+                        text = "Date only. Exam time is not recorded.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.height(Spacing.sm))
+                Text(
+                    text = state.examStructureLabel(exam.exam),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            StatusChip(text = dateStatusLabel(exam.exam.dateStatus))
-        }
-        Spacer(Modifier.height(Spacing.md))
-        Text(
-            text = examDateLabel(exam),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        if (exam.exam.dateTime != null) {
-            Text(
-                text = "Date only. Exam time is not recorded.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.height(Spacing.md))
-        Text(
-            text = state.examStructureLabel(exam.exam),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        IconButton(onClick = onRemove) {
-            Icon(
-                painter = painterResource(R.drawable.ic_remove),
-                contentDescription = "Remove exam",
-                tint = MaterialTheme.colorScheme.error
-            )
+            IconButton(onClick = onRemove) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_remove),
+                    contentDescription = "Remove exam",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 }
@@ -392,10 +447,10 @@ private fun examDateLabel(exam: ExamWithSections): String {
 }
 
 private fun dateStatusLabel(status: DataStatus): String = when (status) {
-    DataStatus.VERIFIED -> "Verified date"
-    DataStatus.RECEIVED -> "Date received"
-    DataStatus.ESTIMATED -> "Estimated date"
-    DataStatus.CONFLICTING -> "Conflicting date"
-    DataStatus.SUPERSEDED -> "Date superseded"
+    DataStatus.VERIFIED -> "Official"
+    DataStatus.RECEIVED -> "Received"
+    DataStatus.ESTIMATED -> "Estimated"
+    DataStatus.CONFLICTING -> "Conflicting"
+    DataStatus.SUPERSEDED -> "Superseded"
     DataStatus.NOT_PROVIDED -> "No date"
 }

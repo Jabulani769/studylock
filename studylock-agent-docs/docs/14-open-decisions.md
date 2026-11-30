@@ -12,7 +12,7 @@ Do not silently resolve these. Update this file when the owner makes a decision.
 | D-06 | Monitoring signal scope | Confirmed | Foreground package/app identity and time window; StudyLock session state; permission enabled state; screen on/off and restart events; enforcement interruption or permission revocation; user-reported focus resets and learning outcomes. No covert content capture. |
 | D-07 | Device-owner provisioning | Confirmed | Not used; personal sideload only. |
 | D-08 | Emergency exit behavior | Amended 2026-11-17 | Normal early exit keeps the two-step confirmation and adds one short puzzle (owner-approved). A separate, always-available emergency exit keeps a puzzle-free two-step confirmation; no password, explanation or reason selection; emergency calls and essential system functions remain accessible; early exits recorded neutrally. |
-| D-09 | Visual design direction | Amended 2026-11-17 | Course-app style based on owner-provided `Course App Screens-png.zip` (Home, Course detail, Lesson player): lavender background #F5F3FF, white rounded cards, violet #6C4CE0, indigo #3B5BDB, coral #D9534F, magenta #BE3D9E, amber #F5B301, bold type and a floating pill bottom bar. Dark variant uses a **black** background with near-black surfaces and muted dark counterparts of the light accent colours; soft light violet/indigo text. Theme follows the device setting automatically. Extrapolated to all screens; 5 tabs retained. |
+| D-09 | Visual design direction | Amended 2026-11-29 | Superseded by the owner-provided `redesigns light/` and `redesigns dark/` PNG sets in `kwacha/docs/design/` (21 screens each). Exact sampled palette: light #F5F8F3 canvas, #FFFFFF cards, #2F6B4A green, #C9EDD4 mint, #E5E1FF lavender, #FFDDCF peach; dark #101612 canvas, #1A231D cards, #21402F green, #8FD3A6 mint, #34306B purple, #5A2C18 rust; session #151B17 in both themes. Organic hero cards with asymmetric corners and overlapping circles, top-right blob on list screens, floating dark pill nav with a spring-animated elevated mint active tab and outline icons. Five-tab navigation and the dark session screen are retained. Theme follows System/Light/Dark as before. |
 | D-10 | Screen inventory/navigation | Confirmed | Review `11-ui-screen-inventory.md`; owner-approved direction per above. |
 | D-11 | DI approach | Confirmed | Manual wiring (lightweight, no DI framework added by habit). |
 | D-12 | Backup/export | Confirmed | Local export format; encrypt if it leaves app-private storage; documented key management. |
@@ -46,7 +46,7 @@ Do not silently resolve these. Update this file when the owner makes a decision.
 - Emergency exit (amended 2026-11-17): normal early exit = two-step confirmation + short puzzle; separate always-available emergency exit = puzzle-free two-step confirmation; no password, explanation or reason selection; emergency functions remain accessible; early exits recorded neutrally.
 - Enforcement scope (approved 2026-11-17): monitoring via foreground-app identity plus user-granted notification quieting (Do Not Disturb). No app blocking, no notification-content reading, no overlay/VPN/device-admin enforcement, no covert capture. Honest states only; no universal-blocking claim.
 - Feasibility devices: Samsung Galaxy A03 Core (SM-A032F, Android 13 / SDK 33) connected; Samsung Galaxy A06 (Android 16) not yet tested, so Android 16 behaviour remains unverified.
-- Visual design (amended 2026-11-17): light-first course-app style derived from the owner's reference PNGs; see amended D-09. Past olive/sage palette is superseded.
+- Visual design (amended 2026-11-28): Material 3 study-app style derived from the owner's `Study app — Material 3 screens-png.zip`; see amended D-09. The previous violet/lavender course-app palette is superseded.
 - DI approach: manual wiring (no DI framework by habit).
 - Backup/export: local export format; encrypt if it leaves app-private storage; documented key management.
 - AIE score weights: configurable defaults; simulate and calibrate before adoption.
@@ -453,3 +453,173 @@ crash. The test name used during verification was restored to the owner's name.
   phone repeatedly dropped its USB connection and another app was brought to
   the foreground during those taps. They still need an on-device check.
 - `./gradlew test --offline` passed and `git diff --check` is clean.
+
+## Visual redesign — Material 3 study screens (2026-11-28)
+Owner approved replacing the D-09 lavender/violet design with the new
+`Study app — Material 3 screens-png.zip` reference and asked for the redesign
+to be applied across the app. Four of the dark PNGs (Today, Academics,
+Progress, Settings) exported as blank white images; the owner approved
+extrapolating their dark styling from the valid dark screens.
+
+Implemented:
+- New light/dark colour resources in `res/values/colors.xml` and
+  `res/values-night/colors.xml`, including semantic aliases for tinted cards.
+- Today: week strip with peach rest days, green plan hero with progress ring,
+  white next-session card, lavender "Why this topic?" card using the engine's
+  stored explanation, and a peach data-readiness card. Readiness is derived
+  from real stored data only (`DataReadiness.kt` + `DataReadinessTest.kt`).
+- Session: charcoal, low-stimulation timer with a circular ring and three
+  circular actions. Both approved exit flows (two confirmations + puzzle for
+  normal early exit; puzzle-free two-step emergency exit) are unchanged. An X
+  action returns to Today without ending the session.
+- Settings/Academics/Exams/Progress/Documents/onboarding/permissions/summary:
+  green hero cards, weekday circles, segmented appearance and plan controls,
+  lavender/peach/mint information cards, lavender exam date tiles and weekly
+  progress bars. No topics, dates or learning evidence are fabricated.
+- Bottom navigation is a floating charcoal pill with an elevated mint active
+  tab; icons keep their accessible labels even though visible labels were
+  removed to match the reference.
+- The session screen uses dark colours in both themes by design; the rest of
+  the app still follows the persisted System/Light/Dark preference.
+
+Verification:
+- `:app:compileDebugKotlin`, `:app:testDebugUnitTest`, `:app:assembleDebug` and
+  the full `./gradlew test --offline` passed, including the new
+  `DataReadinessTest`.
+- On-device check on Galaxy A03 Core (SM-A032F, Android 13 / SDK 33), debug
+  APK installed with `adb install -r`: Today, Academics, Exams, Progress,
+  Settings, setup, permissions, module detail, planned-session card with the
+  engine's explanation, active session timer, emergency-exit dialogs and
+  session summary were inspected. Light and dark themes both rendered;
+  System/Light/Dark switching worked live. The session was ended through the
+  puzzle-free two-step emergency exit and `zen_mode` returned to 0. No fatal
+  exceptions or StudyLock process deaths appeared in logcat.
+- To exercise the weekday-only planned and session screens, automatic date was
+  temporarily switched off and the date set to Monday 30 November 2026, then
+  restored (`auto_time=1`, device back to Saturday 28 November). Temporary
+  semester/module/topic/session data was removed with `pm clear`; the device
+  is back at its first-run state.
+- Two defects found on device and fixed: (1) the photo note inside the green
+  Settings profile card used the muted theme colour and was unreadable in
+  light mode, now white at 85% opacity; (2) dark `colorPrimary` was too dark
+  for small accent text on charcoal, so it is now the mint accent with a dark
+  `onPrimary`, while dark green remains `primaryContainer`. Both were
+  re-verified on device after reinstalling.
+- Not re-verified after the final two fixes: the weekday planned/session flow
+  (those screens were checked with the immediately preceding APK; the fixes
+  only changed a text colour and the dark accent colour).
+
+## Full redesign applied from the Nov-29 references (2026-11-29)
+
+The owner supplied a complete new reference set (21 screens in each theme) at
+`kwacha/docs/design/redesigns light/` and `redesigns dark/`. The 2026-11-28
+implementation had used only the earlier zip and had not applied the new
+screens, the organic card shapes, the animated navigation or the active-icon
+style. This pass replaces that implementation screen by screen.
+
+Shared design system (`ui/components/DesignSystem.kt`):
+- `ScreenCanvas` draws the oversized top-right blob on list screens.
+- `OrganicHeroCard` / `StatsHeroCard` use asymmetric corners (a 92 dp bottom-left
+  curve) plus two overlapping circles, matching the reference hero silhouette.
+- `ScreenHeader`, `DetailHeader`, `SoftChip`, `PillButton`, `OutlinePillButton`,
+  `WeekStrip`, `WeekdayCircle`, `ProgressRing`, `StatTile`, `StepSegments`.
+- Navigation in `StudyLockApp.kt` is a floating dark pill with a spring-animated
+  mint circle that glides between tabs; nav icons are new outline vector
+  drawables and the active icon is tinted dark on the raised mint circle.
+- Palette values were sampled from the PNGs into `values/colors.xml` and
+  `values-night/colors.xml`; type weights/sizes were tuned to the references.
+
+Screen-by-screen coverage (both themes):
+- Today set-up, nothing scheduled, planned ("one clear plan"), rest day and
+  session running; Academics; Exams; Module detail; Progress; Settings; Setup;
+  Documents; Documents add menu; Document reader; Session; Session summary;
+  Recall check; End early check; Emergency exit; Attention reset; Permissions.
+- All business logic and callbacks are unchanged. Both approved exit flows are
+  intact: normal early exit keeps two confirmations + the deterministic puzzle;
+  emergency exit stays puzzle-free with two taps.
+
+Verification:
+- `:app:compileDebugKotlin`, `./gradlew test assembleDebug --offline` passed.
+- `git diff --check` clean.
+- On-device visual pass on Galaxy A03 Core (SM-A032F, Android 13 / SDK 33),
+  debug APK installed with `adb install -r`. Both themes were checked by
+  switching Appearance to Light. Confirmed against the references:
+  permissions (blob cluster + Allow pills), Today set-up and rest day (organic
+  hero, checklist, week strip, peach rust readiness card, pill buttons),
+  Academics (lavender stats hero, pencil action, module cards with overflow),
+  Module detail (hero, chips, topic rows), Progress and Exams headers/empty
+  states, Settings (profile hero, weekday circles, segmented controls, Daily
+  nudge time pill), Study materials and its animated add menu, and the
+  spring-animated bottom bar with the raised mint active tab and outline icons.
+- Defects found on device and fixed: (1) the Documents hero clipped its long
+  paragraph because it used the oversized hero title style — it now uses the
+  body-large style; (2) the Settings avatar camera badge covered the initial —
+  it moved to the bottom-end corner; (3) the topic paperclip was white on a
+  light background — it now sits in a lavender circle with a white glyph;
+  (4) hero cards, next-session cards and primary buttons wrapped their content
+  instead of spanning the content width — `OrganicHeroCard`, `StatsHeroCard`,
+  `PillButton`, `OutlinePillButton`, `DetailHeader` and the Today cards now fill
+  the available width; (5) the top-right background blob was 430 dp and ran
+  over the cards — it is now 280 dp and stops above the header/card area, with
+  the session screen's blobs reduced to match.
+- Bottom navigation was kept in the owner-approved direction but polished: each
+  tab owns an equal slot so the raised mint pill and its icon share a centre,
+  a soft halo lifts the active tab, and icon tint/size animate with the spring
+  indicator. Verified on device in both themes.
+- Not verified on device: the weekday-only planned/session states, the active
+  session ring/dialogs, the session summary and the recall dialog. The phone is
+  non-rooted (`adbd cannot run as root`), so the date could not be moved off
+  Sunday to produce a planned session. Those screens were checked against the
+  references in code only.
+- Device cleanup: the temporary module, topic and Light theme used for these
+  checks were removed with `pm clear org.studylock.app`; the phone is back at
+  first-run.
+
+## Repeated-click crash investigation (2026-11-29)
+
+Owner reported that clicking the reminder time on onboarding/Settings several
+times closes the app. Reproduced on the A03 Core with four rapid taps on the
+Settings nudge time: logcat showed
+`WindowManager$BadTokenException: Unable to add window -- token null is not
+valid; is your activity running?` at `TimePickerDialog.show()` from
+`ReminderTimeSelector.kt`.
+
+Cause: `MainActivity` replaces `LocalContext` with a `createConfigurationContext`
+copy so manual Light/Dark selection affects colour resources. That context is
+not the Activity and has no valid window token; every tap also constructed a
+fresh platform dialog, so rapid taps stacked invalid windows.
+
+Fix (`ReminderTimeSelector.kt`): the dialog now uses the real Activity from
+`LocalActivityResultRegistryOwner` (with a ContextWrapper fallback), keeps only
+one dialog alive, dismisses it on disposal, clears the reference on dismiss,
+and wraps `show()` in `runCatching` so a finishing activity cannot crash the
+app. The time callback still calls `onMinutesChange`, so the chosen time is
+stored and the nudge rescheduled.
+
+Audit of other click paths: all dialog confirm/cancel callbacks in Academics,
+Module detail and Exams used `!!` on state that a rapid second tap could have
+cleared; they now capture the target in a `let` instead. Activity-result
+launchers (photo, document, notification permission), Compose dialogs and
+navigation calls were reviewed; none constructs a window from a non-Activity
+context or force-unwraps mutable state.
+
+Settings acknowledgments now show only the developer credit; the
+"Development assistance / OpenCode" entry was removed at the owner's request.
+
+Verification: `:app:compileDebugKotlin`, `./gradlew test assembleDebug
+--offline` and `git diff --check` passed. Device tests on the A03 Core after
+reconnecting the phone and reinstalling the APK:
+- Six rapid taps on the Settings nudge time: app stayed in the foreground,
+  `pidof org.studylock.app` unchanged, no FATAL/BadToken in logcat, exactly one
+  time-picker dialog visible (previously four taps crashed it).
+- Six rapid taps on the onboarding step-4 reminder time: same result, one
+  dialog, no FATAL.
+- Time change: set 18:00 → 07:45 with the picker; the Settings pill showed
+  07:45, and it still showed 07:45 after `am force-stop` + relaunch, confirming
+  the nudge time is stored.
+- Rapid taps across all five nav tabs and both segmented controls (Appearance,
+  Study plan): no FATAL, process alive.
+- Settings acknowledgments show only the Developer credit.
+- After the checks, `pm clear org.studylock.app` restored first-run state and
+  the temporary screen-timeout change was restored to 30 s. Final logcat had no
+  FATAL EXCEPTION or AndroidRuntime entries.

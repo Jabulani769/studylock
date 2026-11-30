@@ -1,38 +1,33 @@
 package studylock.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,8 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,19 +65,21 @@ import studylock.app.ui.screens.session.SessionSummaryScreen
 import studylock.app.ui.screens.settings.SettingsScreen
 import studylock.app.ui.screens.today.TodayScreen
 import studylock.app.ui.theme.Spacing
+import androidx.compose.ui.res.colorResource
+import studylock.app.R
 
 private data class TopLevelTab(
     val route: String,
     val label: String,
-    val icon: ImageVector
+    val icon: Int
 )
 
 private val topLevelTabs = listOf(
-    TopLevelTab(Routes.TODAY, "Today", Icons.Filled.Home),
-    TopLevelTab(Routes.ACADEMICS, "Academics", Icons.AutoMirrored.Filled.List),
-    TopLevelTab(Routes.EXAMS, "Exams", Icons.Filled.DateRange),
-    TopLevelTab(Routes.PROGRESS, "Progress", Icons.Filled.CheckCircle),
-    TopLevelTab(Routes.SETTINGS, "Settings", Icons.Filled.Settings)
+    TopLevelTab(Routes.TODAY, "Today", R.drawable.ic_tab_today),
+    TopLevelTab(Routes.ACADEMICS, "Academics", R.drawable.ic_tab_academics),
+    TopLevelTab(Routes.EXAMS, "Exams", R.drawable.ic_tab_exams),
+    TopLevelTab(Routes.PROGRESS, "Progress", R.drawable.ic_tab_progress),
+    TopLevelTab(Routes.SETTINGS, "Settings", R.drawable.ic_tab_settings)
 )
 
 private val topLevelRoutes = topLevelTabs.map { it.route }.toSet()
@@ -144,8 +140,6 @@ private fun MainScaffold(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val moduleId = backStackEntry?.arguments?.getString("moduleId")
-        ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
 
     val navigateToTab: (String) -> Unit = { route ->
         navController.navigate(route) {
@@ -163,73 +157,10 @@ private fun MainScaffold(
         }
     }
 
-    val title = when (currentRoute) {
-        Routes.TODAY -> "Today"
-        Routes.ACADEMICS -> "Academics"
-        Routes.MODULE_DETAIL -> state.module(moduleId)?.name ?: "Module"
-        Routes.EXAMS -> "Exams"
-        Routes.PROGRESS -> "Progress"
-        Routes.SETTINGS -> "Settings"
-        Routes.SUMMARY -> "Session summary"
-        Routes.DOCUMENTS -> "Study materials"
-        Routes.DOCUMENT_READER -> "Document"
-        Routes.ONBOARDING -> "Setup"
-        else -> "StudyLock"
-    }
-
-    val onBack: (() -> Unit)? = when (currentRoute) {
-        Routes.MODULE_DETAIL, Routes.ONBOARDING, Routes.DOCUMENT_READER -> {
-            { navController.popBackStack() }
-        }
-        Routes.SUMMARY -> {
-            { navigateToToday() }
-        }
-        else -> null
-    }
-
     val showBottomBar = currentRoute in topLevelRoutes
-    val showTopBar = currentRoute != Routes.SESSION
 
     Scaffold(
-        topBar = {
-            if (showTopBar) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    },
-                    navigationIcon = {
-                        if (onBack != null) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 4.dp,
-                                modifier = Modifier
-                                    .padding(horizontal = Spacing.sm)
-                                    .size(44.dp)
-                                    .clickable(onClick = onBack)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = "Back",
-                                        tint = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-            }
-        },
+        topBar = {},
         bottomBar = {
             if (showBottomBar) {
                 Box(
@@ -241,45 +172,81 @@ private fun MainScaffold(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 14.dp,
+                        color = colorResource(R.color.sl_color_nav),
+                        shadowElevation = 16.dp,
                         modifier = Modifier.fillMaxWidth().height(72.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterStart
                         ) {
-                            topLevelTabs.forEach { tab ->
-                                val selected = currentRoute == tab.route
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.clickable { navigateToTab(tab.route) }
-                                ) {
+                            // Every tab owns an equal slot, so the raised pill
+                            // and its icon always share the same centre.
+                            val slot = (maxWidth - 16.dp) / topLevelTabs.size
+                            val activeIndex = topLevelTabs.indexOfFirst { it.route == currentRoute }
+                                .coerceAtLeast(0)
+                            val indicatorX by animateDpAsState(
+                                targetValue = 8.dp + slot * activeIndex + slot / 2 - 32.dp,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                ),
+                                label = "navIndicator"
+                            )
+                            // Soft halo lifts the active tab off the dark bar.
+                            Box(
+                                modifier = Modifier
+                                    .offset(x = indicatorX, y = (-18).dp)
+                                    .size(78.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        colorResource(R.color.sl_color_accent_light)
+                                            .copy(alpha = 0.22f)
+                                    )
+                            )
+                            Surface(
+                                modifier = Modifier
+                                    .offset(x = indicatorX, y = (-18).dp)
+                                    .size(64.dp),
+                                shape = CircleShape,
+                                color = colorResource(R.color.sl_color_accent_light),
+                                shadowElevation = 10.dp
+                            ) {}
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                topLevelTabs.forEach { tab ->
+                                    val selected = currentRoute == tab.route
+                                    val iconColor by animateColorAsState(
+                                        targetValue = if (selected) {
+                                            colorResource(R.color.sl_color_on_mint)
+                                        } else {
+                                            colorResource(R.color.sl_color_nav_inactive)
+                                        },
+                                        label = "navIconColor"
+                                    )
+                                    val iconSize by animateDpAsState(
+                                        targetValue = if (selected) 24.dp else 21.dp,
+                                        label = "navIconSize"
+                                    )
                                     Box(
                                         modifier = Modifier
-                                            .size(40.dp)
+                                            .weight(1f)
+                                            .height(56.dp)
                                             .clip(CircleShape)
-                                            .background(
-                                                if (selected) MaterialTheme.colorScheme.primary
-                                                else Color.Transparent
-                                            ),
+                                            .clickable { navigateToTab(tab.route) },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = tab.icon,
+                                            painter = painterResource(tab.icon),
                                             contentDescription = tab.label,
-                                            tint = if (selected) MaterialTheme.colorScheme.onPrimary
-                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(22.dp)
+                                            tint = iconColor,
+                                            modifier = Modifier
+                                                .size(iconSize)
+                                                .offset(y = if (selected) (-18).dp else 0.dp)
                                         )
                                     }
-                                    Text(
-                                        text = tab.label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (selected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
                                 }
                             }
                         }
@@ -339,6 +306,7 @@ private fun MainScaffold(
                     ModuleDetailScreen(
                         state = state,
                         moduleId = id,
+                        onBack = { navController.popBackStack() },
                         onAddTopic = { title -> viewModel.addTopic(id, title) },
                         onImportOutline = { text -> viewModel.importOutline(id, text) },
                         onRenameTopic = viewModel::renameTopic,
@@ -398,6 +366,7 @@ private fun MainScaffold(
             composable(Routes.DOCUMENTS) {
                 DocumentsScreen(
                     state = state,
+                    onBack = { navController.popBackStack() },
                     onImport = viewModel::importDocument,
                     onOpen = { id -> navController.navigate(Routes.documentReader(id)) },
                     onDelete = viewModel::deleteDocument
@@ -413,6 +382,7 @@ private fun MainScaffold(
                     documentId = documentId,
                     state = state,
                     store = documentStore,
+                    onBack = { navController.popBackStack() },
                     onPositionChanged = viewModel::saveDocumentPosition
                 )
             }
@@ -420,6 +390,7 @@ private fun MainScaffold(
             composable(Routes.SESSION) {
                 SessionScreen(
                     state = state,
+                    onClose = { navController.popBackStack() },
                     onPause = viewModel::pauseSession,
                     onResume = viewModel::resumeSession,
                     onLostFocus = { viewModel.pauseSession("lost_focus") },

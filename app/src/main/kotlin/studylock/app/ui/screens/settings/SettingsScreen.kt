@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +23,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,9 +43,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
 import android.Manifest
 import android.content.Intent
@@ -62,11 +68,21 @@ import studylock.app.settings.PlanningMode
 import studylock.app.settings.RedesignChoice
 import studylock.app.profile.UserProfile
 import studylock.app.settings.ThemePreference
+import studylock.app.ui.components.CircleBadge
+import studylock.app.ui.components.OrganicHeroCard
+import studylock.app.ui.components.OutlinePillButton
+import studylock.app.ui.components.PillButton
 import studylock.app.ui.components.PrimaryActionButton
 import studylock.app.ui.components.ReminderTimeSelector
+import studylock.app.ui.components.ScreenCanvas
+import studylock.app.ui.components.ScreenHeader
 import studylock.app.ui.components.SecondaryActionButton
 import studylock.app.ui.components.SectionHeading
+import studylock.app.ui.components.SegmentedTabs
+import studylock.app.ui.components.SoftChip
+import studylock.app.ui.components.StatusChip
 import studylock.app.ui.components.StudyLockCard
+import studylock.app.ui.components.TintedCard
 import studylock.app.ui.theme.Spacing
 
 @Composable
@@ -102,49 +118,48 @@ fun SettingsScreen(
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
-    ) {
-        SectionHeading(
-            title = "Your profile",
-            supporting = "Stored only on this phone. No account and no sync."
-        )
-        Spacer(Modifier.height(Spacing.md))
-        StudyLockCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ProfileAvatar(
-                    profile = state.profile,
-                    photoStore = photoStore,
-                    onPickPhoto = { photoPicker.launch("image/*") }
-                )
-                Spacer(Modifier.width(Spacing.md))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = state.profile.displayLabel,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+    ScreenCanvas(blobColor = colorResource(R.color.sl_color_blob)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
+                .padding(bottom = Spacing.xxl)
+        ) {
+        ScreenHeader(title = "Settings")
+        Spacer(Modifier.height(Spacing.lg))
+
+        OrganicHeroCard(
+            eyebrow = "Your profile",
+            title = state.profile.displayLabel,
+            subtitle = "Stored only on this phone. No account.",
+            containerColor = colorResource(R.color.sl_color_hero_green),
+            onColor = Color.White,
+            circleColor = colorResource(R.color.sl_color_hero_green_light),
+            deepCircleColor = colorResource(R.color.sl_color_hero_green_dark),
+            trailing = {
+                Box(
+                    Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .clickable {
+                            editingProfile = true
+                            photoPicker.launch("image/*")
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    ProfileAvatar(
+                        profile = state.profile,
+                        photoStore = photoStore,
+                        onPickPhoto = { photoPicker.launch("image/*") }
                     )
-                    Text(
-                        text = "Your initial comes from this name.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (!editingProfile) {
-                    IconButton(onClick = { editingProfile = true }) {
-                        Icon(
-                            imageVector = Icons.Filled.Edit,
-                            contentDescription = "Edit profile",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
             }
-            if (editingProfile) {
-                Spacer(Modifier.height(Spacing.md))
+        )
+        if (editingProfile) {
+            Spacer(Modifier.height(Spacing.md))
+            StudyLockCard {
                 OutlinedTextField(
                     value = nameText,
                     onValueChange = { nameText = it },
@@ -152,57 +167,27 @@ fun SettingsScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (pendingPhotoUri != null || state.profile.photoFileName != null) {
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(
-                        text = if (pendingPhotoUri != null) {
-                            "New photo selected. It will be saved with the name."
-                        } else {
-                            "A photo is set. Tap the camera on the image to replace it."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.height(Spacing.sm))
-                PrimaryActionButton(
-                    text = "Save profile",
-                    onClick = {
-                        onSetProfileName(nameText)
-                        pendingPhotoUri?.let { onPickProfilePhoto(it) }
-                        pendingPhotoUri = null
-                        editingProfile = false
-                    }
-                )
                 Spacer(Modifier.height(Spacing.sm))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    TextButton(onClick = {
-                        pendingPhotoUri = null
-                        editingProfile = false
-                    }) {
-                        Text("Cancel")
-                    }
-                    if (state.profile.photoFileName != null) {
-                        IconButton(onClick = {
-                            onClearProfilePhoto()
+                    PillButton(
+                        modifier = Modifier.weight(1f),
+                        text = "Save profile",
+                        onClick = {
+                            onSetProfileName(nameText)
+                            pendingPhotoUri?.let { onPickProfilePhoto(it) }
                             pendingPhotoUri = null
                             editingProfile = false
-                        }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_remove),
-                                contentDescription = "Remove photo",
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
+                        },
+                        containerColor = colorResource(R.color.sl_color_hero_green),
+                        contentColor = Color.White
+                    )
+                    OutlinePillButton(
+                        modifier = Modifier.weight(1f),
+                        text = "Cancel",
+                        onClick = { pendingPhotoUri = null; editingProfile = false }
+                    )
                 }
             }
-            Spacer(Modifier.height(Spacing.sm))
-            Text(
-                text = "The photo is copied into StudyLock's private storage. Nothing is uploaded.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
 
         Spacer(Modifier.height(Spacing.xxl))
@@ -213,53 +198,56 @@ fun SettingsScreen(
         Spacer(Modifier.height(Spacing.md))
         StudyLockCard {
             Text(
-                text = "Weekdays",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(Spacing.xs))
-            Text(
-                text = "Turn off a weekday when you cannot normally study. Saturday and Sunday are always rest days.",
+                text = "Choose your weekdays. Weekends stay locked as rest days.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(Spacing.md))
-            val availability = state.availability
-            (1..7).forEachIndexed { index, day ->
-                val entry = availability.firstOrNull { it.dayOfWeek == day }
-                val isWeekend = day > 5
-                val available = entry?.available == true && !isWeekend
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = available,
-                            enabled = !isWeekend && state.semester != null,
-                            onValueChange = { onSetAvailabilityDay(day, it) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                (1..5).forEach { day ->
+                    val available = state.availability
+                        .firstOrNull { it.dayOfWeek == day }?.available == true &&
+                        state.semester != null
+                    val label = DayOfWeek.of(day)
+                        .getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                        .take(1)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        .padding(vertical = Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = DayOfWeek.of(day).getDisplayName(TextStyle.FULL, Locale.getDefault()),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (isWeekend) "Rest" else if (available) "120 min" else "Off",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Switch(
-                        checked = available,
-                        onCheckedChange = { onSetAvailabilityDay(day, it) },
-                        enabled = !isWeekend && state.semester != null
-                    )
+                        Spacer(Modifier.height(Spacing.xs))
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (available) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .clickable(enabled = state.semester != null) {
+                                    onSetAvailabilityDay(day, !available)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (available) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
-                if (index != 6) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surface)
-                }
+            }
+            Spacer(Modifier.height(Spacing.md))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                StatusChip(text = "Sat · Rest")
+                StatusChip(text = "Sun · Rest")
             }
             if (state.semester == null) {
                 Spacer(Modifier.height(Spacing.md))
@@ -277,43 +265,11 @@ fun SettingsScreen(
             supporting = "Choose how StudyLock looks on this phone."
         )
         Spacer(Modifier.height(Spacing.md))
-        StudyLockCard {
-            ThemePreference.entries.forEach { preference ->
-                val (label, detail) = when (preference) {
-                    ThemePreference.SYSTEM ->
-                        "System default" to "Follows your phone's light or dark setting."
-                    ThemePreference.LIGHT ->
-                        "Light" to "Always use the light theme in StudyLock."
-                    ThemePreference.DARK ->
-                        "Dark" to "Always use the dark theme in StudyLock."
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSetThemePreference(preference) }
-                        .padding(vertical = Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = state.themePreference == preference,
-                        onClick = { onSetThemePreference(preference) }
-                    )
-                    Spacer(Modifier.width(Spacing.sm))
-                    Column {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
+        SegmentedTabs(
+            labels = listOf("System", "Light", "Dark"),
+            selectedIndex = ThemePreference.entries.indexOf(state.themePreference),
+            onSelect = { index -> onSetThemePreference(ThemePreference.entries[index]) }
+        )
 
         Spacer(Modifier.height(Spacing.xxl))
         SectionHeading(
@@ -328,7 +284,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Study reminder",
+                    text = "Daily nudge",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -346,7 +302,8 @@ fun SettingsScreen(
             Spacer(Modifier.height(Spacing.md))
             ReminderTimeSelector(
                 minutes = state.reminderStartMinutes,
-                onMinutesChange = onSetReminderStartMinutes
+                onMinutesChange = onSetReminderStartMinutes,
+                compact = true
             )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(
@@ -369,42 +326,21 @@ fun SettingsScreen(
         )
         Spacer(Modifier.height(Spacing.md))
         StudyLockCard {
-            listOf(
-                PlanningMode.RECOMMENDED to (
-                    "Follow the recommended plan" to
-                        "StudyLock balances your modules toward midsem and endsem goals."
-                    ),
-                PlanningMode.ROUTINE to (
-                    "Stick to my routine" to
-                        "One automatic session a day, without an exam-driven timetable."
-                    )
-            ).forEach { (mode, labels) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSetPlanningMode(mode) }
-                        .padding(vertical = Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = state.planningMode == mode,
-                        onClick = { onSetPlanningMode(mode) }
-                    )
-                    Spacer(Modifier.width(Spacing.sm))
-                    Column {
-                        Text(
-                            text = labels.first,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = labels.second,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+            SegmentedTabs(
+                labels = listOf("Recommended", "Routine"),
+                selectedIndex = PlanningMode.entries.indexOf(state.planningMode),
+                onSelect = { index -> onSetPlanningMode(PlanningMode.entries[index]) }
+            )
+            Spacer(Modifier.height(Spacing.sm))
+            Text(
+                text = if (state.planningMode == PlanningMode.RECOMMENDED) {
+                    "Offers a plan redesign if your goal needs more sessions than you have."
+                } else {
+                    "One automatic session a day, without an exam-driven timetable."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             val proposal = state.redesignProposal
             if (state.planningMode == PlanningMode.RECOMMENDED &&
@@ -471,24 +407,30 @@ fun SettingsScreen(
             supporting = "Local-first and offline."
         )
         Spacer(Modifier.height(Spacing.md))
-        StudyLockCard {
-            Text(
-                text = "What StudyLock stores",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            Text(
-                text = "Your semester, modules, topics, exam information and session records are stored in this app's private database on this phone.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(Spacing.md))
-            Text(
-                text = "This build has no accounts, analytics, crash reporting, cloud sync or network permission. Nothing is sent off the device.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        TintedCard(
+            containerColor = colorResource(R.color.sl_color_hero_mint),
+            contentColor = colorResource(R.color.sl_color_on_mint)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircleBadge(
+                    icon = Icons.Filled.Lock,
+                    containerColor = Color.White,
+                    contentColor = colorResource(R.color.sl_color_accent_primary)
+                )
+                Spacer(Modifier.width(Spacing.md))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Private by design",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colorResource(R.color.sl_color_on_mint)
+                    )
+                    Text(
+                        text = "Offline. No accounts, analytics, crash reports or sync.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorResource(R.color.sl_color_on_mint)
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(Spacing.xxl))
@@ -517,15 +459,62 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(Spacing.md))
-            SecondaryActionButton(
-                text = "Usage access for monitoring",
-                onClick = onOpenUsageAccess
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            SecondaryActionButton(
-                text = "Notification quieting access",
-                onClick = onOpenNotificationPolicy
-            )
+            Spacer(Modifier.height(Spacing.md))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenUsageAccess() }
+                    .padding(vertical = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircleBadge(
+                    icon = Icons.Filled.Info,
+                    containerColor = colorResource(R.color.sl_color_accent_light),
+                    contentColor = colorResource(R.color.sl_color_on_mint)
+                )
+                Spacer(Modifier.width(Spacing.md))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Usage access",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Notes the front app",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                StatusChip(text = "Optional")
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenNotificationPolicy() }
+                    .padding(vertical = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircleBadge(
+                    icon = Icons.Filled.Notifications,
+                    containerColor = colorResource(R.color.sl_color_hero_peach),
+                    contentColor = colorResource(R.color.sl_color_on_peach)
+                )
+                Spacer(Modifier.width(Spacing.md))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Quiet notifications",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Do Not Disturb",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                StatusChip(text = "Optional")
+            }
             if (state.enforcementState == studylock.focus.EnforcementState.ENFORCEMENT_INTERRUPTED) {
                 Spacer(Modifier.height(Spacing.sm))
                 Text(
@@ -560,7 +549,21 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(Spacing.md))
-            SecondaryActionButton(text = "Create backup", onClick = onCreateBackup)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                PillButton(
+                    modifier = Modifier.weight(1f),
+                    text = "Create backup",
+                    onClick = onCreateBackup,
+                    containerColor = colorResource(R.color.sl_color_hero_mint),
+                    contentColor = colorResource(R.color.sl_color_on_mint)
+                )
+                OutlinePillButton(
+                    modifier = Modifier.weight(1f),
+                    text = "Restore",
+                    onClick = { state.backups.firstOrNull()?.let(onRestoreBackup) },
+                    enabled = state.backups.isNotEmpty()
+                )
+            }
             if (state.backups.isEmpty()) {
                 Spacer(Modifier.height(Spacing.sm))
                 Text(
@@ -652,22 +655,9 @@ fun SettingsScreen(
                     )
                 }
             )
-            Spacer(Modifier.height(Spacing.md))
-            HorizontalDivider()
-            Spacer(Modifier.height(Spacing.md))
-            Text(
-                text = "Development assistance",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.height(Spacing.xs))
-            Text(
-                text = "OpenCode",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
         }
         Spacer(Modifier.height(Spacing.xl))
+        }
     }
 }
 
@@ -686,7 +676,7 @@ private fun ProfileAvatar(
             modifier = Modifier
                 .size(64.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(Color.White),
             contentAlignment = Alignment.Center
         ) {
             if (bitmap != null) {
@@ -700,7 +690,7 @@ private fun ProfileAvatar(
                 Text(
                     text = profile.initial,
                     style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = colorResource(R.color.sl_color_accent_primary)
                 )
             }
         }
@@ -708,6 +698,7 @@ private fun ProfileAvatar(
             modifier = Modifier
                 .size(22.dp)
                 .align(Alignment.BottomCenter)
+                .offset(y = 9.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable(onClick = onPickPhoto),
