@@ -21,12 +21,17 @@
 - Weekday-only session states and Android 16 remain unverified.
 
 ## Build artifact
-The release-signed APK is produced outside the repository with the owner's
-keystore (kept outside the repo and never committed). The repository contains
-`app/build/outputs/apk/release/app-release-unsigned.apk`; it is not installable
-without signing. The keystore password was not available in this environment,
-so this release is tagged and published with notes only — the signed APK must
-be attached by the owner.
+`studylock-1.1.0-release.apk` is attached to this release. It is signed with
+the owner's keystore (kept outside the repository), alias `studylock`,
+certificate `CN=Jabulani Kapherachoka, O=StudyLock, C=MW` (SHA-256
+`a4d87c54889ba7755db5066631216fe5a3e339caf1221137162bf7add6f6d5d7`), using
+APK Signature Scheme v3; `apksigner verify` reports it valid. Keystore and
+passwords are never committed. The repository contains only the unsigned build
+output, which must not be distributed.
+
+If a debug-signed build of StudyLock was installed previously, uninstall it
+before installing this release build: Android treats different signing
+certificates as different apps for update purposes.
 
 ## Credits
 - Developer: **Jabulani Kapherachoka** — github.com/Jabulani769/
